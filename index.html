@@ -348,13 +348,13 @@ async function tryWorker(prompt){
 async function askAI(prompt){
   const out=$("aiOut"), info=$("backendInfo");
   out.textContent="Thinking… 思考中…"; info.textContent="";
-  for(let attempt=0; attempt<2; attempt++){
+  for(let attempt=0; attempt<3; attempt++){
     try{
       const j=await tryWorker(prompt);
       out.textContent=j.text;
       info.textContent="Answered by: "+(j.model||"AI proxy")+" (via Cloudflare Worker)";
       return;
-    } catch(e){ if(attempt===0) await new Promise(r=>setTimeout(r,2000)); }
+    } catch(e){ if(attempt<2) await new Promise(r=>setTimeout(r,2000*(attempt+1))); }
   }
   out.textContent=offlineExplain(); info.textContent="Answered by: built-in offline explainer (AI proxy unreachable)";
 }
