@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GearCalc AI — Gear Calculator, Pair Designer & AI Advice</title>
+<meta name="description" content="Instant involute gear calculations, a gear-pair designer with live meshing visualization, saved designs, and AI engineering advice with automatic backend fallback.">
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--card2:#16213a;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--accent2:#f59e0b;--ok:#34d399;--danger:#f87171;--border:#334155}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+  header{padding:26px 20px 6px;text-align:center}
+  header h1{font-size:30px} header h1 .ai{color:var(--accent)}
+  header p{color:var(--muted);margin-top:6px;font-size:15px}
+  .badge{display:inline-block;background:#0c2a3f;color:var(--accent);border:1px solid var(--accent);border-radius:20px;padding:2px 10px;font-size:12px;margin-top:8px}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px 18px 30px}
+  nav.tabs{display:flex;gap:8px;justify-content:center;margin:14px 0 18px;flex-wrap:wrap}
+  nav.tabs button{width:auto;background:var(--card);color:var(--muted);border:1px solid var(--border);padding:9px 18px;border-radius:20px;font-size:14.5px}
+  nav.tabs button.active{background:var(--accent);color:#082f49;font-weight:700;border-color:var(--accent)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:840px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px}
+  .card h2{font-size:17px;margin-bottom:14px;color:var(--accent)}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+  .field input,.field select{width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:15px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  button{background:var(--accent);color:#082f49;border:none;padding:11px 16px;border-radius:9px;font-size:15px;font-weight:600;cursor:pointer;width:100%}
+  button:hover{filter:brightness(1.1)} button:disabled{opacity:.55;cursor:wait}
+  button.secondary{background:var(--accent2);color:#451a03;margin-top:10px}
+  button.ghost{background:var(--card2);color:var(--text);border:1px solid var(--border);width:auto;padding:7px 12px;font-size:13px}
+  button.danger{background:transparent;color:var(--danger);border:1px solid var(--danger);width:auto;padding:7px 12px;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  td,th{padding:7px 4px;border-bottom:1px solid var(--border);text-align:left}
+  td:first-child{color:var(--muted)} td:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+  th{color:var(--accent);font-size:13px}
+  .warn{color:var(--accent2);font-size:13.5px;margin-top:10px}
+  .ok{color:var(--ok);font-size:13.5px;margin-top:10px}
+  .ai-box{margin-top:12px;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px;min-height:90px;white-space:pre-wrap;font-size:14.5px}
+  .ai-box:empty::before{content:"AI advice will appear here…";color:var(--muted)}
+  .backend{font-size:12px;color:var(--muted);margin-top:6px}
+  textarea{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:14.5px;min-height:60px;resize:vertical}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .presets button{width:auto;padding:6px 12px;font-size:13px;background:var(--card2);color:var(--accent);border:1px solid var(--accent)}
+  .saved-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+  .saved-item .meta{font-size:13px;color:var(--muted)}
+  .saved-item .actions{display:flex;gap:6px;flex-wrap:wrap}
+  .hidden{display:none}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 16px 34px}
+  svg{width:100%;height:auto;background:var(--card2);border:1px solid var(--border);border-radius:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚙️ GearCalc <span class="ai">AI</span></h1>
+  <p>Gear calculator · pair designer · saved designs · AI engineering advice<br>齿轮速算 + 齿轮副设计 + AI 选型建议</p>
+  <span class="badge">Merry Shipmas 2026 · Open build + Shelled AI</span>
+</header>
+
+<div class="wrap">
+  <nav class="tabs">
+    <button id="tab-calc" class="active">1 · Gear Calculator</button>
+    <button id="tab-pair">2 · Gear Pair Designer</button>
+    <button id="tab-saved">3 · Saved Designs</button>
+  </nav>
+
+  <!-- VIEW 1 -->
+  <section id="view-calc">
+    <div class="presets">
+      <button data-preset="stepper">Preset: 42 stepper rack drive</button>
+      <button data-preset="reduction">Preset: 3:1 reduction pair</button>
+      <button data-preset="print">Preset: 3D-printed prototype</button>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2>Gear parameters 齿轮参数</h2>
+        <div class="row2">
+          <div class="field"><label>Module m (mm) 模数</label><input id="m" type="number" step="0.25" value="2"></div>
+          <div class="field"><label>Teeth z 齿数</label><input id="z" type="number" step="1" value="20"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Face width b (mm) 齿宽</label><input id="b" type="number" step="1" value="20"></div>
+          <div class="field"><label>Pressure angle α (°) 压力角</label>
+            <select id="alpha"><option value="20" selected>20° (standard)</option><option value="14.5">14.5°</option><option value="25">25°</option></select></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Speed n (rpm) 转速</label><input id="n" type="number" step="10" value="300"></div>
+          <div class="field"><label>Torque T (N·m) 扭矩</label><input id="T" type="number" step="0.1" value="5"></div>
+        </div>
+        <div class="field"><label>Mating gear teeth z₂ (blank = rack) 配对齿数</label><input id="z2" type="number" step="1" placeholder="leave blank for rack drive"></div>
+        <button id="calcBtn">Calculate 计算</button>
+        <button id="saveBtn" class="secondary">💾 Save this design 保存方案</button>
+      </div>
+      <div class="card">
+        <h2>Results 计算结果</h2>
+        <table id="results"><tbody></tbody></table>
+        <div class="warn" id="warnings"></div>
+        <div class="ok" id="checks"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2 -->
+  <section id="view-pair" class="hidden">
+    <div class="grid">
+      <div class="card">
+        <h2>Gear pair 齿轮副</h2>
+        <div class="row3">
+          <div class="field"><label>Module m</label><input id="pm" type="number" step="0.25" value="2"></div>
+          <div class="field"><label>Pinion z₁</label><input id="pz1" type="number" step="1" value="18"></div>
+          <div class="field"><label>Gear z₂</label><input id="pz2" type="number" step="1" value="54"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Input speed n₁ (rpm)</label><input id="pn1" type="number" step="10" value="1000"></div>
+          <div class="field"><label>Input torque T₁ (N·m)</label><input id="pT1" type="number" step="0.1" value="10"></div>
+        </div>
+        <button id="pairBtn">Design pair 设计齿轮副</button>
+        <table id="pairResults" style="margin-top:14px"><tbody></tbody></table>
+        <div class="warn" id="pairWarnings"></div>
+      </div>
+      <div class="card">
+        <h2>Meshing visualization 啮合可视化</h2>
+        <svg id="meshSvg" viewBox="0 0 520 300" role="img" aria-label="Gear meshing visualization"></svg>
+        <div class="backend">Pitch circles in blue/green, tip circles in amber, base circles 基圆 in violet dots. Rotation speeds follow the gear ratio.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3 -->
+  <section id="view-saved" class="hidden">
+    <div class="card">
+      <h2>Saved designs 已保存方案</h2>
+      <div id="savedList"></div>
+      <div id="compareBox" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+  <!-- AI -->
+  <div class="card" style="margin-top:18px">
+    <h2>✨ AI Explain — engineering advice AI 解读</h2>
+    <button id="aiBtn" class="secondary" style="margin-top:0">Explain my current results 解读当前结果</button>
+    <div class="ai-box" id="aiOut"></div>
+    <div class="backend" id="backendInfo"></div>
+    <div style="margin-top:14px">
+      <textarea id="question" placeholder="Ask anything about gears, racks, motors, materials… e.g. Is module 2 strong enough for a 5 N·m rack drive? （中英文都可以）"></textarea>
+      <button id="askBtn" style="margin-top:10px">Ask AI 提问</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  GearCalc AI · standard involute geometry (ha*=1, c*=0.25) · verify critical designs with ISO 6336 / GB/T 3480 strength checks.<br>
+  AI answers run through a Cloudflare Worker proxy (free OpenRouter models, key kept server-side) with a built-in offline explainer as fallback, so advice is always available.
+</footer>
+
+<script>
+/* ===== AI via Cloudflare Worker proxy (key stays server-side; no keys in this file) ===== */
+const WORKER_URL = "https://gearcalc-ai-proxy.l3343799378.workers.dev";
+const SYSTEM = "You are a mechanical design assistant for students and makers. Give practical, concise engineering advice about gears, racks, motors, materials and manufacturing. Use the numbers provided, flag risky assumptions, reply in the user's language, under 220 words with short bullet points.";
+
+const $ = id => document.getElementById(id);
+const fmt = (x,d=2) => Number.isFinite(x) ? x.toFixed(d) : "—";
+let lastCalc = null, lastPair = null, animId = null;
+
+/* ===== pure gear math (unit-tested) ===== */
+function contactRatio(m,z1,z2,alphaDeg){
+  const a=alphaDeg*Math.PI/180;
+  const term=z=>{ const ra=m*z/2+m, rb=m*z/2*Math.cos(a); return Math.sqrt(Math.max(ra*ra-rb*rb,0)); };
+  const pb=Math.PI*m*Math.cos(a);
+  return (term(z1)+term(z2)-m*(z1+z2)/2*Math.sin(a))/pb;
+}
+function computeGear(m,z,b,alphaDeg,n,T,z2){
+  const d=m*z, da=d+2*m, df=d-2.5*m, p=Math.PI*m, s=p/2;
+  const db=d*Math.cos(alphaDeg*Math.PI/180), ha=m, hf=1.25*m, h=ha+hf;
+  const eps=z2>0?contactRatio(m,z,z2,alphaDeg):NaN;
+  const travel=Math.PI*d, v=Math.PI*d*n/60000;
+  const Ft=T>0?2000*T/d:NaN, Fr=Ft*Math.tan(alphaDeg*Math.PI/180);
+  const zmin=Math.round(2/Math.pow(Math.sin(alphaDeg*Math.PI/180),2));
+  const center=z2>0?m*(z+z2)/2:NaN, ratio=z2>0?z2/z:NaN;
+  const warns=[];
+  if(z<zmin) warns.push(`z=${z} is below the undercut limit zmin≈${zmin} for α=${alphaDeg}° — expect undercutting; consider profile shift （变位） or more teeth.`);
+  if(b>0&&(b/m<6||b/m>15)) warns.push(`Face-width ratio b/m=${fmt(b/m,1)} is outside the usual 6–15 guideline.`);
+  if(v>6) warns.push("Pitch line velocity above ~6 m/s: check lubrication and dynamic load.");
+  if(df<=0) warns.push("Root diameter ≤ 0 — tooth count too small for this module.");
+  if(z2>0&&eps<1.2) warns.push(`Contact ratio εα=${fmt(eps,3)} is below the usual 1.2 minimum — meshing will be rough; add teeth or use profile shift.`);
+  return {m,z,b,alpha:alphaDeg,n,T,z2:z2||null,d,da,df,db,ha,hf,h,eps,p,s,travel,v,Ft,Fr,zmin,center,ratio,warns};
+}
+function computePair(m,z1,z2,n1,T1){
+  const i=z2/z1, a=m*(z1+z2)/2, n2=n1/i, T2=T1*i*0.98;
+  const d1=m*z1, d2=m*z2, v=Math.PI*d1*n1/60000, Ft=T1>0?2000*T1/d1:NaN;
+  const db1=d1*Math.cos(20*Math.PI/180), db2=d2*Math.cos(20*Math.PI/180), h=2.25*m;
+  const eps=contactRatio(m,z1,z2,20);
+  const warns=[];
+  if(eps<1.2) warns.push(`Contact ratio εα=${fmt(eps,3)} < 1.2 — expect noisy, uneven load sharing.`);
+  if(z1<17) warns.push(`Pinion z₁=${z1} < 17 risks undercut at α=20°.`);
+  if(Math.abs(i-Math.round(i))<1e-9 && Math.round(i)>1) warns.push("Integer ratio: the same tooth pairs keep meeting — consider z₂ ±1 for hunting-tooth wear distribution.");
+  return {m,z1,z2,n1,T1,i,a,n2,T2,d1,d2,db1,db2,h,eps,v,Ft,warns};
+}
+
+/* ===== tabs ===== */
+function show(view){
+  for(const v of ["calc","pair","saved"]){
+    $("view-"+v).classList.toggle("hidden", v!==view);
+    $("tab-"+v).classList.toggle("active", v===view);
+  }
+  if(view==="saved") renderSaved();
+}
+$("tab-calc").onclick=()=>show("calc");
+$("tab-pair").onclick=()=>show("pair");
+$("tab-saved").onclick=()=>show("saved");
+
+/* ===== view 1 ===== */
+function calculate(){
+  const m=parseFloat($("m").value), z=parseInt($("z").value), b=parseFloat($("b").value);
+  const alpha=parseFloat($("alpha").value), n=parseFloat($("n").value), T=parseFloat($("T").value);
+  const z2=parseInt($("z2").value);
+  if(!(m>0&&z>0)){ $("warnings").textContent="Please enter a valid module and tooth count."; return null; }
+  const c=computeGear(m,z,b,alpha,n,T,z2); lastCalc=c;
+  const rows=[
+    ["Pitch diameter 分度圆 d",fmt(c.d)+" mm"],["Tip diameter 齿顶圆 da",fmt(c.da)+" mm"],
+    ["Root diameter 齿根圆 df",fmt(c.df)+" mm"],["Base diameter 基圆 db",fmt(c.db,3)+" mm"],["Circular pitch 齿距 p",fmt(c.p,3)+" mm"],
+    ["Whole depth 全齿高 h = 2.25m",fmt(c.h,3)+" mm"],["Addendum / dedendum 齿顶高·齿根高",fmt(c.ha,3)+" / "+fmt(c.hf,3)+" mm"],
+    ["Tooth thickness 齿厚 s",fmt(c.s,3)+" mm"],["Rack travel / rev 每转行程",fmt(c.travel)+" mm"],
+    ["Pitch line velocity 节圆线速度",fmt(c.v,3)+" m/s"],["Tangential force 圆周力 Ft",fmt(c.Ft,1)+" N"],
+    ["Radial force 径向力 Fr",fmt(c.Fr,1)+" N"],
+  ];
+  if(c.z2){ rows.push(["Center distance 中心距 a",fmt(c.center)+" mm"]); rows.push(["Gear ratio 传动比 i",fmt(c.ratio,3)]); rows.push(["Contact ratio 重合度 εα",fmt(c.eps,3)]); }
+  $("results").querySelector("tbody").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+  $("warnings").innerHTML=c.warns.map(w=>"⚠️ "+w).join("<br>");
+  $("checks").textContent=c.warns.length?"":"✓ No guideline warnings: tooth count, face width and speed look reasonable for a first-pass design.";
+  return c;
+}
+$("calcBtn").onclick=calculate;
+document.querySelectorAll("[data-preset]").forEach(btn=>btn.onclick=()=>{
+  const p=btn.dataset.preset;
+  if(p==="stepper"){ $("m").value=1.5;$("z").value=20;$("b").value=12;$("n").value=300;$("T").value=0.45;$("z2").value=""; }
+  if(p==="reduction"){ $("m").value=2;$("z").value=18;$("b").value=20;$("n").value=1000;$("T").value=10;$("z2").value=54; }
+  if(p==="print"){ $("m").value=2.5;$("z").value=24;$("b").value=15;$("n").value=120;$("T").value=1.2;$("z2").value=""; }
+  calculate();
+});
+
+/* ===== view 2 ===== */
+function drawMesh(pair,t){
+  const svg=$("meshSvg"); const scale=200/Math.max(pair.d1,pair.d2);
+  const r1=pair.d1*scale/2, r2=pair.d2*scale/2, ra1=(pair.d1+2*pair.m)*scale/2, ra2=(pair.d2+2*pair.m)*scale/2;
+  const cx1=170, cy=150, cx2=cx1+(r1+r2)*1.02;
+  const a1=t*0.9, a2=-t*0.9/pair.i + Math.PI/pair.z2;
+  function gear(cx,r,ra,z,ang,color){
+    let spokes="";
+    for(let k=0;k<Math.min(z,36);k++){ const th=ang+k*2*Math.PI/Math.min(z,36);
+      spokes+=`<line x1="${cx+r*0.55*Math.cos(th)}" y1="${cy+r*0.55*Math.sin(th)}" x2="${cx+ra*Math.cos(th)}" y2="${cy+ra*Math.sin(th)}" stroke="${color}" stroke-width="2"/>`; }
+    return `<circle cx="${cx}" cy="${cy}" r="${ra}" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(56,189,248,.10)" stroke="${color}" stroke-width="2.5"/>
+      <circle cx="${cx}" cy="${cy}" r="${r*Math.cos(20*Math.PI/180)}" fill="none" stroke="#a78bfa" stroke-width="1.2" stroke-dasharray="2 3"/>${spokes}
+      <circle cx="${cx}" cy="${cy}" r="6" fill="${color}"/>`;
+  }
+  svg.innerHTML=gear(cx1,r1,ra1,pair.z1,a1,"#38bdf8")+gear(cx2,r2,ra2,pair.z2,a2,"#34d399")
+    +`<text x="${cx1}" y="${cy+r1+26}" fill="#e2e8f0" font-size="13" text-anchor="middle">z₁=${pair.z1}</text>`
+    +`<text x="${cx2}" y="${cy+r2+26}" fill="#e2e8f0" font-size="13" text-anchor="middle">z₂=${pair.z2}</text>`
+    +`<text x="260" y="24" fill="#94a3b8" font-size="13" text-anchor="middle">a = ${fmt(pair.a)} mm · i = ${fmt(pair.i,3)} · εα = ${fmt(pair.eps,3)}</text>`;
+}
+function designPair(){
+  const m=parseFloat($("pm").value),z1=parseInt($("pz1").value),z2=parseInt($("pz2").value);
+  const n1=parseFloat($("pn1").value),T1=parseFloat($("pT1").value);
+  if(!(m>0&&z1>0&&z2>0)){ $("pairWarnings").textContent="Enter module and both tooth counts."; return null; }
+  const pr=computePair(m,z1,z2,n1,T1); lastPair=pr;
+  const rows=[["Center distance 中心距 a",fmt(pr.a)+" mm"],["Ratio 传动比 i",fmt(pr.i,3)],
+    ["Output speed 输出转速 n₂",fmt(pr.n2,1)+" rpm"],["Output torque 输出扭矩 T₂ (≈98% eff.)",fmt(pr.T2,2)+" N·m"],
+    ["Pitch diameters 分度圆 d₁/d₂",fmt(pr.d1)+" / "+fmt(pr.d2)+" mm"],
+    ["Base diameters 基圆 db₁/db₂",fmt(pr.db1,3)+" / "+fmt(pr.db2,3)+" mm"],
+    ["Contact ratio 重合度 εα",fmt(pr.eps,3)],["Whole depth 全齿高 h",fmt(pr.h,3)+" mm"],
+    ["Pitch velocity 节圆线速度",fmt(pr.v,3)+" m/s"],["Tangential force 圆周力 Ft",fmt(pr.Ft,1)+" N"]];
+  $("pairResults").querySelector("tbody").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+  $("pairWarnings").innerHTML=pr.warns.map(w=>"⚠️ "+w).join("<br>");
+  if(animId) cancelAnimationFrame(animId);
+  const t0=performance.now();
+  const loop=now=>{ drawMesh(pr,(now-t0)/1000); animId=requestAnimationFrame(loop); };
+  animId=requestAnimationFrame(loop);
+  return pr;
+}
+$("pairBtn").onclick=designPair;
+
+/* ===== view 3: saved designs ===== */
+const LS_KEY="gearcalc-saved-v1";
+const loadSaved=()=>{ try{return JSON.parse(localStorage.getItem(LS_KEY))||[]}catch(e){return[]} };
+const storeSaved=a=>localStorage.setItem(LS_KEY,JSON.stringify(a));
+$("saveBtn").onclick=()=>{
+  const c=calculate(); if(!c) return;
+  const name=prompt("Name this design 给方案起个名字","m"+c.m+" z"+c.z+" design");
+  if(name===null) return;
+  const a=loadSaved(); a.push({name,ts:Date.now(),c}); storeSaved(a);
+  $("checks").textContent="✓ Saved. Open “Saved Designs” to load or compare it.";
+};
+function renderSaved(){
+  const a=loadSaved(), box=$("savedList");
+  if(!a.length){ box.innerHTML='<p style="color:var(--muted)">No saved designs yet — calculate one and press “Save this design”.</p>'; $("compareBox").innerHTML=""; return; }
+  box.innerHTML=a.map((s,idx)=>`<div class="saved-item">
+    <div><div>${s.name}</div><div class="meta">m=${s.c.m} · z=${s.c.z} · d=${fmt(s.c.d)}mm · Ft=${fmt(s.c.Ft,1)}N · ${new Date(s.ts).toLocaleString()}</div></div>
+    <div class="actions">
+      <label style="font-size:13px;color:var(--muted)"><input type="checkbox" class="cmp" data-idx="${idx}"> compare</label>
+      <button class="ghost" data-load="${idx}">Load</button>
+      <button class="danger" data-del="${idx}">Delete</button>
+    </div></div>`).join("");
+  box.querySelectorAll("[data-load]").forEach(b=>b.onclick=()=>{
+    const s=loadSaved()[+b.dataset.load]; if(!s) return;
+    $("m").value=s.c.m;$("z").value=s.c.z;$("b").value=s.c.b;$("alpha").value=s.c.alpha;
+    $("n").value=s.c.n;$("T").value=s.c.T;$("z2").value=s.c.z2||"";
+    show("calc"); calculate();
+  });
+  box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    const arr=loadSaved(); arr.splice(+b.dataset.del,1); storeSaved(arr); renderSaved();
+  });
+  box.querySelectorAll(".cmp").forEach(cb=>cb.onchange=()=>{
+    const picked=[...box.querySelectorAll(".cmp:checked")].map(x=>loadSaved()[+x.dataset.idx]);
+    if(picked.length!==2){ $("compareBox").innerHTML=picked.length?'<p style="color:var(--muted)">Pick exactly two designs to compare.</p>':""; return; }
+    const [A,B]=picked;
+    const rows=[["Module m","m"],["Teeth z","z"],["Pitch d (mm)","d"],["Tip da (mm)","da"],["Root df (mm)","df"],["Velocity (m/s)","v"],["Ft (N)","Ft"],["Travel/rev (mm)","travel"]];
+    $("compareBox").innerHTML=`<table><tr><th>Compare</th><th>${A.name}</th><th>${B.name}</th></tr>`
+      +rows.map(r=>`<tr><td>${r[0]}</td><td style="text-align:right">${fmt(A.c[r[1]],3)}</td><td style="text-align:right">${fmt(B.c[r[1]],3)}</td></tr>`).join("")+"</table>";
+  });
+}
+
+/* ===== AI with fallback chain + offline explainer ===== */
+function offlineExplain(){
+  const c=lastCalc||calculate(); if(!c) return "Enter gear parameters first.";
+  const lines=[`Offline explainer (AI backends unreachable — built-in rules):`,
+    `• Pitch diameter d=${fmt(c.d)} mm, tip ${fmt(c.da)} mm, root ${fmt(c.df)} mm. One revolution moves a rack ${fmt(c.travel)} mm.`,
+    `• At ${c.n} rpm the pitch-line speed is ${fmt(c.v,3)} m/s; torque ${c.T} N·m gives tangential force Ft=${fmt(c.Ft,1)} N and radial force Fr=${fmt(c.Fr,1)} N.`,
+    c.warns.length?`• Watch out: ${c.warns.join(" ")}`:`• No guideline warnings — tooth count, face width and speed are in sane first-pass ranges.`,
+    `• Manufacturing: module ${c.m} is ${c.m>=1.5?"comfortable for FDM 3D printing prototypes":"fine-pitch — prefer resin printing or machining for accuracy"}; for load-bearing use consider 45 steel / POM with a full ISO 6336 check.`,
+    `• Next step: run the Pair Designer to check center distance and output torque, then save this design to compare alternatives.`];
+  return lines.join("\n");
+}
+async function tryWorker(prompt){
+  if(!WORKER_URL||WORKER_URL.startsWith("__")) throw new Error("no worker");
+  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),30000);
+  try{
+    const r=await fetch(WORKER_URL.replace(/\/$/,"")+"/chat",{method:"POST",signal:ctl.signal,
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({messages:[{role:"system",content:SYSTEM},{role:"user",content:prompt}]})});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const j=await r.json();
+    if(!j.text) throw new Error("empty");
+    return j;
+  } finally { clearTimeout(to); }
+}
+async function askAI(prompt){
+  const out=$("aiOut"), info=$("backendInfo");
+  out.textContent="Thinking… 思考中…"; info.textContent="";
+  try{
+    const j=await tryWorker(prompt);
+    out.textContent=j.text;
+    info.textContent="Answered by: "+(j.model||"AI proxy")+" (via Cloudflare Worker)";
+    return;
+  } catch(e){ /* fall through to offline explainer */ }
+  out.textContent=offlineExplain(); info.textContent="Answered by: built-in offline explainer (AI proxy unreachable)";
+}
+$("aiBtn").onclick=async()=>{
+  const c=calculate(); if(!c) return; $("aiBtn").disabled=true;
+  const pr=lastPair;
+  await askAI(`Explain this gear design and give selection/manufacturing advice:
+Module m=${c.m}mm, teeth z=${c.z}, face width b=${c.b}mm, pressure angle ${c.alpha}°, speed ${c.n}rpm, torque ${c.T}N·m${c.z2?`, mating gear z2=${c.z2}`:", driving a rack"}.
+Computed: d=${fmt(c.d)}mm, da=${fmt(c.da)}mm, df=${fmt(c.df)}mm, travel/rev=${fmt(c.travel)}mm, v=${fmt(c.v,3)}m/s, Ft=${fmt(c.Ft,1)}N, Fr=${fmt(c.Fr,1)}N.
+Warnings: ${c.warns.length?c.warns.join(" "):"none"}.${pr?`\nPair: z1=${pr.z1}, z2=${pr.z2}, a=${fmt(pr.a)}mm, i=${fmt(pr.i,3)}, n2=${fmt(pr.n2,1)}rpm, T2=${fmt(pr.T2,2)}N·m.`:""}
+Is this reasonable? Suggest standard choices, material/manufacturing notes (3D printing vs machining), and one improvement.`);
+  $("aiBtn").disabled=false;
+};
+$("askBtn").onclick=async()=>{
+  const q=$("question").value.trim(); if(!q) return; $("askBtn").disabled=true;
+  const ctx=lastCalc?`\n(Current design: m=${lastCalc.m}, z=${lastCalc.z}, b=${lastCalc.b}, n=${lastCalc.n}rpm, T=${lastCalc.T}N·m, d=${fmt(lastCalc.d)}mm, Ft=${fmt(lastCalc.Ft,1)}N)`:"";
+  await askAI(q+ctx); $("askBtn").disabled=false;
+};
+
+calculate(); designPair();
+</script>
+</body>
+</html>
